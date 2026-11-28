@@ -51,17 +51,7 @@
     button.button:active { transform: scale(.95); }
     a.button:hover, button.button:hover { opacity: .85; }
     button.button:focus-visible, a.button:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
-    .reset {
-      margin-top: 1rem;
-      background: none;
-      border: 0;
-      padding: 0;
-      color: var(--muted);
-      font: inherit;
-      font-size: .85rem;
-      text-decoration: underline;
-      cursor: pointer;
-    }
+    #status { margin: .75rem 0 0; font-size: .85rem; color: var(--muted); min-height: 1.3em; }
     footer { margin-top: 3rem; font-size: .9rem; color: var(--muted); }
   </style>
 </head>
@@ -70,38 +60,46 @@
     <h1>Hallo, ik ben <span>Floris</span>.</h1>
     <p>Dit is mijn kleine siteje, gehost op Cloudflare en beheerd via GitHub.</p>
     <div class="actions">
-      <button class="button" id="klik" type="button">Je hebt <span id="aantal">0</span>× geklikt</button>
+      <button class="button" id="klik" type="button">Er is <span id="aantal">…</span>× geklikt</button>
       <a class="button" href="https://github.com/florisdeckx">Mijn GitHub</a>
     </div>
-    <button class="reset" id="reset" type="button">Teller resetten</button>
+    <p id="status" role="status" aria-live="polite">Teller voor alle bezoekers samen.</p>
     <footer>Gemaakt op 28 november 2026.</footer>
   </main>
   <script>
-    const KEY = "klikken";
     const knop = document.getElementById("klik");
     const teller = document.getElementById("aantal");
-    const reset = document.getElementById("reset");
+    const status = document.getElementById("status");
+    const STANDAARD = status.textContent;
 
-    function lees() {
-      try { return parseInt(localStorage.getItem(KEY), 10) || 0; }
-      catch (e) { return 0; }
+    async function vraag(methode) {
+      const antwoord = await fetch("/api/klik", { method: methode });
+      if (!antwoord.ok) throw new Error("HTTP " + antwoord.status);
+      const data = await antwoord.json();
+      return data.aantal;
     }
-    function schrijf(n) {
-      try { localStorage.setItem(KEY, String(n)); } catch (e) {}
+
+    function toon(n) {
+      teller.textContent = n.toLocaleString("nl-NL");
     }
 
-    let aantal = lees();
-    teller.textContent = aantal;
+    vraag("GET")
+      .then(toon)
+      .catch(() => {
+        teller.textContent = "?";
+        status.textContent = "De teller is nu niet bereikbaar.";
+      });
 
-    knop.addEventListener("click", () => {
-      aantal += 1;
-      teller.textContent = aantal;
-      schrijf(aantal);
-    });
-    reset.addEventListener("click", () => {
-      aantal = 0;
-      teller.textContent = aantal;
-      schrijf(aantal);
+    knop.addEventListener("click", async () => {
+      knop.disabled = true;
+      try {
+        toon(await vraag("POST"));
+        status.textContent = STANDAARD;
+      } catch (e) {
+        status.textContent = "Klik niet geteld, probeer het zo opnieuw.";
+      } finally {
+        knop.disabled = false;
+      }
     });
   </script>
 </body>
