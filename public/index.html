@@ -35,16 +35,33 @@
     h1 { font-size: clamp(2rem, 6vw, 3rem); margin: 0 0 .5rem; letter-spacing: -.02em; }
     h1 span { color: var(--accent); }
     p { color: var(--muted); font-size: 1.1rem; margin: 0 0 1.5rem; }
-    a.button {
+    .actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+    a.button, button.button {
       display: inline-block;
       padding: .6rem 1.2rem;
+      border: 2px solid var(--accent);
       border-radius: .5rem;
-      background: var(--accent);
-      color: #fff;
-      text-decoration: none;
+      font: inherit;
       font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
     }
-    a.button:hover { opacity: .9; }
+    a.button { background: var(--accent); color: #fff; }
+    button.button { background: transparent; color: var(--accent); transition: transform .08s; }
+    button.button:active { transform: scale(.95); }
+    a.button:hover, button.button:hover { opacity: .85; }
+    button.button:focus-visible, a.button:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
+    .reset {
+      margin-top: 1rem;
+      background: none;
+      border: 0;
+      padding: 0;
+      color: var(--muted);
+      font: inherit;
+      font-size: .85rem;
+      text-decoration: underline;
+      cursor: pointer;
+    }
     footer { margin-top: 3rem; font-size: .9rem; color: var(--muted); }
   </style>
 </head>
@@ -52,8 +69,40 @@
   <main>
     <h1>Hallo, ik ben <span>Floris</span>.</h1>
     <p>Dit is mijn kleine siteje, gehost op Cloudflare en beheerd via GitHub.</p>
-    <a class="button" href="https://github.com/florisdeckx">Mijn GitHub</a>
+    <div class="actions">
+      <button class="button" id="klik" type="button">Je hebt <span id="aantal">0</span>× geklikt</button>
+      <a class="button" href="https://github.com/florisdeckx">Mijn GitHub</a>
+    </div>
+    <button class="reset" id="reset" type="button">Teller resetten</button>
     <footer>Gemaakt op 28 november 2026.</footer>
   </main>
+  <script>
+    const KEY = "klikken";
+    const knop = document.getElementById("klik");
+    const teller = document.getElementById("aantal");
+    const reset = document.getElementById("reset");
+
+    function lees() {
+      try { return parseInt(localStorage.getItem(KEY), 10) || 0; }
+      catch (e) { return 0; }
+    }
+    function schrijf(n) {
+      try { localStorage.setItem(KEY, String(n)); } catch (e) {}
+    }
+
+    let aantal = lees();
+    teller.textContent = aantal;
+
+    knop.addEventListener("click", () => {
+      aantal += 1;
+      teller.textContent = aantal;
+      schrijf(aantal);
+    });
+    reset.addEventListener("click", () => {
+      aantal = 0;
+      teller.textContent = aantal;
+      schrijf(aantal);
+    });
+  </script>
 </body>
 </html>
