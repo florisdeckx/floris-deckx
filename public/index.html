@@ -3,13 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Floris Deckx</title>
+  <title>Klik-spel</title>
   <style>
     :root {
       --bg: #fafaf7;
       --fg: #1c1c1a;
       --muted: #6b6b66;
       --accent: #e8590c;
+      --accent-dark: #b84508;
+      --card: #ffffff;
+      --line: #e4e2da;
     }
     @media (prefers-color-scheme: dark) {
       :root {
@@ -17,6 +20,9 @@
         --fg: #f0efe9;
         --muted: #a1a099;
         --accent: #ff8a4c;
+        --accent-dark: #d9692f;
+        --card: #1f1f1c;
+        --line: #33322d;
       }
     }
     * { box-sizing: border-box; }
@@ -25,82 +31,157 @@
       min-height: 100vh;
       display: grid;
       place-items: center;
-      padding: 2rem;
+      padding: 2rem 1rem;
       background: var(--bg);
       color: var(--fg);
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      line-height: 1.6;
+      line-height: 1.5;
+      text-align: center;
+      -webkit-tap-highlight-color: transparent;
     }
-    main { max-width: 34rem; }
-    h1 { font-size: clamp(2rem, 6vw, 3rem); margin: 0 0 .5rem; letter-spacing: -.02em; }
+    main { width: 100%; max-width: 28rem; }
+    h1 { font-size: clamp(1.8rem, 6vw, 2.5rem); margin: 0 0 .25rem; letter-spacing: -.02em; }
     h1 span { color: var(--accent); }
-    p { color: var(--muted); font-size: 1.1rem; margin: 0 0 1.5rem; }
-    .actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
-    a.button, button.button {
-      display: inline-block;
-      padding: .6rem 1.2rem;
-      border: 2px solid var(--accent);
-      border-radius: .5rem;
-      font: inherit;
-      font-weight: 600;
-      text-decoration: none;
-      cursor: pointer;
+    .sub { color: var(--muted); margin: 0 0 2rem; }
+
+    .scores { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-bottom: 2rem; }
+    .score {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: .75rem;
+      padding: .75rem .5rem;
     }
-    a.button { background: var(--accent); color: #fff; }
-    button.button { background: transparent; color: var(--accent); transition: transform .08s; }
-    button.button:active { transform: scale(.95); }
-    a.button:hover, button.button:hover { opacity: .85; }
-    button.button:focus-visible, a.button:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
-    #status { margin: .75rem 0 0; font-size: .85rem; color: var(--muted); min-height: 1.3em; }
-    footer { margin-top: 3rem; font-size: .9rem; color: var(--muted); }
+    .score b { display: block; font-size: 1.8rem; font-variant-numeric: tabular-nums; }
+    .score small { color: var(--muted); }
+
+    #klik {
+      width: min(70vw, 14rem);
+      aspect-ratio: 1;
+      border: 0;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font: inherit;
+      font-size: 1.6rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 .5rem 0 var(--accent-dark), 0 1rem 1.5rem rgba(0, 0, 0, .2);
+      transition: transform .06s, box-shadow .06s;
+      touch-action: manipulation;
+      user-select: none;
+    }
+    #klik:active, #klik.druk {
+      transform: translateY(.4rem);
+      box-shadow: 0 .1rem 0 var(--accent-dark), 0 .4rem .8rem rgba(0, 0, 0, .2);
+    }
+    #klik:focus-visible { outline: 4px solid var(--fg); outline-offset: 4px; }
+
+    #bericht { min-height: 1.6em; margin: 2rem 0 0; font-weight: 600; color: var(--accent); }
+    #status { min-height: 1.3em; margin: .25rem 0 0; font-size: .85rem; color: var(--muted); }
+    footer { margin-top: 2.5rem; font-size: .85rem; color: var(--muted); }
+
+    @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.25); } 100% { transform: scale(1); } }
+    .pop { animation: pop .25s ease-out; }
+    @media (prefers-reduced-motion: reduce) {
+      .pop { animation: none; }
+      #klik { transition: none; }
+    }
   </style>
 </head>
 <body>
   <main>
-    <h1>Hallo, ik ben <span>Floris</span>.</h1>
-    <p>Dit is mijn kleine siteje, gehost op Cloudflare en beheerd via GitHub.</p>
-    <div class="actions">
-      <button class="button" id="klik" type="button">Er is <span id="aantal">…</span>× geklikt</button>
-      <a class="button" href="https://github.com/florisdeckx">Mijn GitHub</a>
+    <h1>Klik-<span>spel</span></h1>
+    <p class="sub">Klik zo vaak je kunt. Het totaal telt voor alle bezoekers samen.</p>
+
+    <div class="scores">
+      <div class="score"><b id="mijn">0</b><small>jouw klikken</small></div>
+      <div class="score"><b id="totaal">…</b><small>totaal van iedereen</small></div>
     </div>
-    <p id="status" role="status" aria-live="polite">Teller voor alle bezoekers samen.</p>
-    <footer>Gemaakt op 28 november 2026.</footer>
+
+    <button id="klik" type="button">KLIK!</button>
+
+    <p id="bericht" role="status" aria-live="polite"></p>
+    <p id="status" aria-live="polite"></p>
+    <footer>Floris Deckx · 28 november 2026</footer>
   </main>
+
   <script>
+    const KEY = "klikspel-mijn";
     const knop = document.getElementById("klik");
-    const teller = document.getElementById("aantal");
-    const status = document.getElementById("status");
-    const STANDAARD = status.textContent;
+    const mijnEl = document.getElementById("mijn");
+    const totaalEl = document.getElementById("totaal");
+    const berichtEl = document.getElementById("bericht");
+    const statusEl = document.getElementById("status");
+
+    const MIJLPALEN = {
+      1: "Eerste klik! Het begin is er.",
+      10: "10 klikken, je bent warm.",
+      25: "25! Je vinger doet het goed.",
+      50: "50 klikken, serieus bezig.",
+      100: "100! Een echte klikker.",
+      250: "250, je bent niet te stoppen.",
+      500: "500 klikken. Respect.",
+      1000: "1000! Legendarisch."
+    };
+
+    function lees() {
+      try { return parseInt(localStorage.getItem(KEY), 10) || 0; }
+      catch (e) { return 0; }
+    }
+    function schrijf(n) {
+      try { localStorage.setItem(KEY, String(n)); } catch (e) {}
+    }
+    function fmt(n) { return n.toLocaleString("nl-NL"); }
+    function pop(el) {
+      el.classList.remove("pop");
+      void el.offsetWidth;
+      el.classList.add("pop");
+    }
+
+    let mijn = lees();
+    let totaal = 0;
+    mijnEl.textContent = fmt(mijn);
+
+    function zetTotaal(n) {
+      // Antwoorden kunnen buiten volgorde binnenkomen: nooit terugtellen.
+      if (n > totaal) {
+        totaal = n;
+        totaalEl.textContent = fmt(totaal);
+      }
+    }
 
     async function vraag(methode) {
       const antwoord = await fetch("/api/klik", { method: methode });
       if (!antwoord.ok) throw new Error("HTTP " + antwoord.status);
-      const data = await antwoord.json();
-      return data.aantal;
+      return (await antwoord.json()).aantal;
     }
 
-    function toon(n) {
-      teller.textContent = n.toLocaleString("nl-NL");
-    }
-
-    vraag("GET")
-      .then(toon)
-      .catch(() => {
-        teller.textContent = "?";
-        status.textContent = "De teller is nu niet bereikbaar.";
-      });
-
-    knop.addEventListener("click", async () => {
-      knop.disabled = true;
-      try {
-        toon(await vraag("POST"));
-        status.textContent = STANDAARD;
-      } catch (e) {
-        status.textContent = "Klik niet geteld, probeer het zo opnieuw.";
-      } finally {
-        knop.disabled = false;
-      }
+    vraag("GET").then(zetTotaal).catch(() => {
+      totaalEl.textContent = "?";
+      statusEl.textContent = "Het totaal is nu niet bereikbaar.";
     });
+
+    async function klik() {
+      mijn += 1;
+      schrijf(mijn);
+      mijnEl.textContent = fmt(mijn);
+      pop(mijnEl);
+      if (MIJLPALEN[mijn]) berichtEl.textContent = MIJLPALEN[mijn];
+
+      try {
+        zetTotaal(await vraag("POST"));
+        pop(totaalEl);
+        statusEl.textContent = "";
+      } catch (e) {
+        mijn -= 1;
+        schrijf(mijn);
+        mijnEl.textContent = fmt(mijn);
+        berichtEl.textContent = "";
+        statusEl.textContent = "Klik niet geteld, probeer het opnieuw.";
+      }
+    }
+
+    knop.addEventListener("click", klik);
   </script>
 </body>
 </html>
